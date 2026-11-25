@@ -195,6 +195,31 @@ class ItemService:
             items = filtered
         return items
 
+    def _matches_category(self, item: Dict[str, Any], category: Optional[str]) -> bool:
+        """True if the item is in this category ("All" or None means any). O(1)"""
+        if not category or category.lower() == "all":
+            return True
+        return item["category"].lower() == category.lower()
+
+    def find(self, text: str, category: Optional[str] = None,
+             sort_by: str = "name") -> List[Dict[str, Any]]:
+        """Live search (feature F3): an exact Item ID and/or a name prefix.
+        sort_by is "name" (A to Z) or "category" (Merge Sort).
+        O(log n + m) for name search, O(m log m) extra when sorting by category"""
+        query = text.strip()
+        results = self.search(query, category)
+
+        if query.isascii() and query.isdigit():          # looks like an Item ID
+            item = self.get_item(int(query))
+            if item is not None and self._matches_category(item, category):
+                if item not in results:
+                    results.insert(0, item)              # exact ID match goes first
+
+        if sort_by == "category":
+            results = merge_sort(results, key=lambda item: (item["category"].lower(),
+                                                            item["name"].lower()))
+        return results
+
     def suggest_names(self, prefix: str, limit: int = 8) -> List[str]:
         """Autocomplete suggestions for the search box. O(L + m log m) (Trie)"""
         return self.name_trie.search_prefix(prefix)[:limit]
