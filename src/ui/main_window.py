@@ -1,4 +1,4 @@
-# Main window: search, filter, sort and delete (features F3, F4)
+# Main window: search, filter, sort, details and delete (features F2, F3, F4)
 
 import time
 
@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QComboBox, QCompleter, QDialog, QHBoxLayout,
 
 from src.services.item_service import ItemService
 from src.ui.add_item_dialog import AddItemDialog
+from src.ui.item_detail_dialog import ItemDetailDialog          # NEW
 
 
 class MainWindow(QMainWindow):
@@ -66,7 +67,9 @@ class MainWindow(QMainWindow):
         self.item_list = QListWidget()
         self.item_list.setIconSize(QSize(64, 64))
         self.item_list.setSpacing(4)
+        self.item_list.setToolTip("Double-click an item to see its details")      # NEW
         self.item_list.itemSelectionChanged.connect(self.on_selection_changed)
+        self.item_list.itemDoubleClicked.connect(self.on_item_double_clicked)      # NEW
 
         layout = QVBoxLayout()
         layout.addLayout(search_row)
@@ -133,6 +136,14 @@ class MainWindow(QMainWindow):
     def on_selection_changed(self) -> None:
         """Turn the Delete button on only when a row is selected."""
         self.delete_button.setEnabled(self.item_list.currentItem() is not None)
+
+    def on_item_double_clicked(self, row: QListWidgetItem) -> None:              # NEW
+        """Open the detail view for the double-clicked item."""
+        item_id = row.data(Qt.ItemDataRole.UserRole)
+        dialog = ItemDetailDialog(self.service, item_id, self)
+        dialog.exec()
+        if dialog.photo_changed:                      # the thumbnail changed too
+            self.refresh_list()
 
     def on_add_item(self) -> None:
         """Open the Add Item form. If an item was saved, redraw everything."""

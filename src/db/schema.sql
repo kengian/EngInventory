@@ -18,3 +18,37 @@ CREATE TABLE IF NOT EXISTS items (
     date_acquired    TEXT    NOT NULL,
     image_file       TEXT
 );
+
+-- Loans (features F5 and F7).
+-- A loan with returned_date NULL is still active.
+-- ON DELETE CASCADE: if an item is deleted, its loan history goes too.
+-- (The screen refuses to delete an item that is on loan or has a waitlist.)
+
+CREATE TABLE IF NOT EXISTS loans (
+    loan_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id          INTEGER NOT NULL,
+    borrower_id      TEXT    NOT NULL,
+    borrower_name    TEXT    NOT NULL,
+    role             TEXT    NOT NULL CHECK (role IN ('Student', 'Faculty')),
+    purpose          TEXT    NOT NULL,
+    borrowed_date    TEXT    NOT NULL,
+    due_date         TEXT    NOT NULL,
+    returned_date    TEXT,
+    return_condition TEXT    CHECK (return_condition IS NULL
+                                    OR return_condition IN ('Good', 'Damaged', 'Lost')),
+    FOREIGN KEY (item_id) REFERENCES items (item_id) ON DELETE CASCADE
+);
+
+-- Waitlist (feature F6). The order of wait_id is the order of the line (FIFO).
+
+CREATE TABLE IF NOT EXISTS waitlist (
+    wait_id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id          INTEGER NOT NULL,
+    borrower_id      TEXT    NOT NULL,
+    borrower_name    TEXT    NOT NULL,
+    role             TEXT    NOT NULL CHECK (role IN ('Student', 'Faculty')),
+    purpose          TEXT    NOT NULL,
+    due_date         TEXT    NOT NULL,
+    requested_date   TEXT    NOT NULL,
+    FOREIGN KEY (item_id) REFERENCES items (item_id) ON DELETE CASCADE
+);
