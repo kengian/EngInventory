@@ -10,6 +10,8 @@ from PySide6.QtWidgets import (QDialog, QFileDialog, QFormLayout, QHBoxLayout,
                                QWidget)
 
 from src.services.item_service import ItemService
+from src.services.session import current_username
+
 
 
 class ItemDetailDialog(QDialog):
@@ -98,7 +100,7 @@ class ItemDetailDialog(QDialog):
             return
 
         try:
-            self.service.replace_item_image(self.item_id, Path(path), user="admin")
+                        self.service.replace_item_image(self.item_id, Path(path), user=current_username())
         except ValueError as error:
             QMessageBox.warning(self, "Cannot use this photo", str(error))
             return

@@ -52,3 +52,15 @@ CREATE TABLE IF NOT EXISTS waitlist (
     requested_date   TEXT    NOT NULL,
     FOREIGN KEY (item_id) REFERENCES items (item_id) ON DELETE CASCADE
 );
+
+-- Users (feature F11). Passwords are NEVER stored: only a salted PBKDF2 hash.
+-- id_number links a Student/Faculty account to the borrower_id in the loans.
+
+CREATE TABLE IF NOT EXISTS users (
+    user_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL CHECK (role IN ('Admin', 'Student', 'Faculty')),
+    full_name     TEXT NOT NULL,
+    id_number     TEXT NOT NULL
+);

@@ -1,5 +1,6 @@
 # Borrow form (features F5 and F6)
 # If no unit is available, the same form puts the person on the waitlist.
+# Student/Faculty borrow as themselves (their details are filled in and locked).
 
 from typing import Any, Dict, Optional
 
@@ -9,6 +10,7 @@ from PySide6.QtWidgets import (QComboBox, QDateEdit, QDialog, QDialogButtonBox,
                                QVBoxLayout, QWidget)
 
 from src.services.loan_service import DEFAULT_LOAN_DAYS, ROLES, LoanService
+from src.services.session import current_username, get_current_user, is_admin
 
 
 class BorrowDialog(QDialog):
@@ -44,6 +46,16 @@ class BorrowDialog(QDialog):
         self.due_edit.setDisplayFormat("yyyy-MM-dd")
         self.due_edit.setMinimumDate(QDate.currentDate())     # not in the past
 
+        # Student/Faculty can only borrow as themselves
+        user = get_current_user()
+        if user is not None and not is_admin():
+            self.id_edit.setText(user["id_number"])
+            self.name_edit.setText(user["full_name"])
+            self.role_box.setCurrentText(user["role"])
+            self.id_edit.setReadOnly(True)
+            self.name_edit.setReadOnly(True)
+            self.role_box.setEnabled(False)
+
         form = QFormLayout()
         form.addRow("ID number *", self.id_edit)
         form.addRow("Name *", self.name_edit)
@@ -74,7 +86,8 @@ class BorrowDialog(QDialog):
             "due_date": self.due_edit.date().toString("yyyy-MM-dd"),
         }
         try:
-            self.outcome = self.loans.borrow(self.item["item_id"], data, user="admin")
+            self.outcome = self.loans.borrow(self.item["item_id"], data,
+                                             user=current_username())
         except ValueError as error:
             QMessageBox.warning(self, "Cannot borrow", str(error))
             return                                    # stay open so they can fix it

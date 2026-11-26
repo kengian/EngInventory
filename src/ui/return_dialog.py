@@ -1,6 +1,7 @@
 # Return window (feature F7)
 # Pick an active loan, choose the condition, and press Return.
 # If someone is waiting, the first person in line is promoted automatically.
+# Student/Faculty only see (and can only return) their OWN loans.
 
 from datetime import date
 from typing import Optional
@@ -11,6 +12,7 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel,
                                QPushButton, QVBoxLayout, QWidget)
 
 from src.services.loan_service import RETURN_CONDITIONS, LoanService
+from src.services.session import current_username, is_admin, only_mine
 
 
 class ReturnDialog(QDialog):
@@ -26,7 +28,9 @@ class ReturnDialog(QDialog):
         self.setWindowTitle("Return Item")
         self.setMinimumSize(660, 420)
 
-        if item_id is None:
+        if not is_admin():
+            heading_text = "Your active loans. Pick one to return."
+        elif item_id is None:
             heading_text = "All active loans. Pick one to return."
         else:
             heading_text = "Active loans for the selected item. Pick one to return."
@@ -61,11 +65,11 @@ class ReturnDialog(QDialog):
         self.load_loans()
 
     def load_loans(self) -> None:
-        """Fill the list with the active loans."""
+        """Fill the list with the active loans this user may return."""
         self.loan_list.clear()
         today_text = date.today().isoformat()
 
-        for loan in self.loans.get_active_loans():
+        for loan in only_mine(self.loans.get_active_loans()):
             if self.item_id is not None and loan["item_id"] != self.item_id:
                 continue
             item = self.loans.items.get_item(loan["item_id"])
@@ -106,7 +110,7 @@ class ReturnDialog(QDialog):
                 return
 
         try:
-            result = self.loans.return_item(loan_id, condition, user="admin")
+            result = self.loans.return_item(loan_id, condition, user=current_username())
         except ValueError as error:
             QMessageBox.warning(self, "Cannot return", str(error))
             return

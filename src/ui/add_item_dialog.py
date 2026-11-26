@@ -13,6 +13,8 @@ from PySide6.QtWidgets import (QComboBox, QDateEdit, QDialog, QDialogButtonBox,
                                QWidget)
 
 from src.services.item_service import CONDITIONS, ItemService
+from src.services.session import current_username
+
 
 
 class AddItemDialog(QDialog):
@@ -113,7 +115,7 @@ class AddItemDialog(QDialog):
         }
 
         try:
-            self.saved_item = self.service.add_item(data, self.image_path, user="admin")
+                        self.saved_item = self.service.add_item(data, self.image_path, user=current_username())
         except ValueError as error:
             QMessageBox.warning(self, "Cannot save item", str(error))
             return                                        # stay open so they can fix it

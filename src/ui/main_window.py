@@ -1,4 +1,5 @@
-# Main window: search, details, borrow, return, overdue, undo and delete
+# Main window: search, details, borrow, return, overdue, undo, reports and delete
+# What each user sees depends on their role (feature F11).
 
 import time
 from typing import Optional
@@ -12,10 +13,13 @@ from PySide6.QtWidgets import (QComboBox, QCompleter, QDialog, QHBoxLayout,
 
 from src.services.item_service import ItemService
 from src.services.loan_service import LoanService
+from src.services.report_service import ReportService                     # NEW
+from src.services.session import current_username, get_current_user, is_admin, only_mine
 from src.ui.add_item_dialog import AddItemDialog
 from src.ui.borrow_dialog import BorrowDialog
 from src.ui.item_detail_dialog import ItemDetailDialog
 from src.ui.overdue_dialog import OverdueDialog
+from src.ui.report_dialog import ReportDialog                             # NEW
 from src.ui.return_dialog import ReturnDialog
 
 
@@ -26,8 +30,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.service = service
         self.loans = loans
+        self.reports = ReportService(service, loans)                      # NEW
+        self.logged_out = False                 # main() checks this when the window closes
+
+        user = get_current_user()
         self.setWindowTitle("EngInventory - Equipment & Tools Dispensing")
-        self.resize(1100, 680)
+        self.resize(1250, 680)
 
         # ----- search row -----
         self.search_edit = QLineEdit()
@@ -75,7 +83,26 @@ class MainWindow(QMainWindow):
         self.overdue_button = QPushButton("Overdue (0)")
         self.overdue_button.clicked.connect(self.on_show_overdue)
 
+        self.reports_button = QPushButton("Reports...")                   # NEW
+        self.reports_button.clicked.connect(self.on_reports)              # NEW
+
+        if user is not None:
+            who = user["full_name"] + " (" + user["role"] + ")"
+        else:
+            who = ""
+        self.user_label = QLabel("Logged in: " + who)
+
+        self.logout_button = QPushButton("Log Out")
+        self.logout_button.clicked.connect(self.on_logout)
+
         self.count_label = QLabel("")
+
+        # Only the Admin may add/delete items, undo returns and export reports
+        if not is_admin():
+            self.add_button.setVisible(False)
+            self.delete_button.setVisible(False)
+            self.undo_button.setVisible(False)
+            self.reports_button.setVisible(False)                         # NEW
 
         button_row = QHBoxLayout()
         button_row.addWidget(self.add_button)
@@ -85,8 +112,12 @@ class MainWindow(QMainWindow):
         button_row.addWidget(self.return_button)
         button_row.addWidget(self.undo_button)
         button_row.addWidget(self.overdue_button)
+        button_row.addWidget(self.reports_button)                         # NEW
         button_row.addStretch()
         button_row.addWidget(self.count_label)
+        button_row.addSpacing(20)
+        button_row.addWidget(self.user_label)
+        button_row.addWidget(self.logout_button)
 
         # ----- the list -----
         self.item_list = QListWidget()
@@ -105,7 +136,7 @@ class MainWindow(QMainWindow):
         container.setLayout(layout)
         self.setCentralWidget(container)
 
-        # Ctrl+Z does the same as the Undo button
+        # Ctrl+Z does the same as the Undo button (Admin only)
         # (when the cursor is in the search box, Ctrl+Z undoes typing instead)
         self.undo_shortcut = QShortcut(QKeySequence("Ctrl+Z"), self)
         self.undo_shortcut.activated.connect(self.on_undo)
@@ -165,7 +196,8 @@ class MainWindow(QMainWindow):
     def update_buttons(self) -> None:
         """Update the Undo and Overdue buttons."""
         self.undo_button.setEnabled(self.loans.can_undo())
-        self.overdue_button.setText("Overdue (" + str(len(self.loans.get_overdue())) + ")")
+        overdue_count = len(only_mine(self.loans.get_overdue()))
+        self.overdue_button.setText("Overdue (" + str(overdue_count) + ")")
 
     def refresh_all(self) -> None:
         """Redraw the list and the buttons after a change."""
@@ -201,19 +233,24 @@ class MainWindow(QMainWindow):
         """Open the detail view for the double-clicked item."""
         item_id = row.data(Qt.ItemDataRole.UserRole)
         dialog = ItemDetailDialog(self.service, item_id, self)
+        dialog.change_button.setVisible(is_admin())     # only Admin changes photos
         dialog.exec()
         if dialog.photo_changed:
             self.refresh_list()
 
     def on_add_item(self) -> None:
         """Open the Add Item form. If an item was saved, redraw everything."""
+        if not is_admin():
+            return
         dialog = AddItemDialog(self.service, self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.reload_categories()
             self.refresh_all()
 
     def on_delete_item(self) -> None:
-        """Delete the selected item (not allowed while it is on loan)."""
+        """Delete the selected item (Admin only, and not while it is on loan)."""
+        if not is_admin():
+            return
         item_id = self.selected_item_id()
         if item_id is None:
             return
@@ -236,7 +273,7 @@ class MainWindow(QMainWindow):
             QMessageBox.StandardButton.No)
 
         if answer == QMessageBox.StandardButton.Yes:
-            self.service.delete_item(item_id, user="admin")
+            self.service.delete_item(item_id, user=current_username())
             self.reload_categories()
             self.refresh_all()
 
@@ -278,12 +315,14 @@ class MainWindow(QMainWindow):
             self.refresh_all()
 
     def on_undo(self) -> None:
-        """Undo the most recent return (F9)."""
+        """Undo the most recent return (F9). Admin only."""
+        if not is_admin():
+            return
         if not self.loans.can_undo():
             QMessageBox.information(self, "Undo", "There is no return to undo.")
             return
         try:
-            loan = self.loans.undo_last_return(user="admin")
+            loan = self.loans.undo_last_return(user=current_username())
         except ValueError as error:
             QMessageBox.warning(self, "Cannot undo", str(error))
             self.update_buttons()
@@ -300,5 +339,20 @@ class MainWindow(QMainWindow):
 
     def show_overdue_on_launch(self) -> None:
         """Called once after the window opens: show overdue items if there are any."""
-        if self.loans.get_overdue():
+        if only_mine(self.loans.get_overdue()):
             self.on_show_overdue()
+
+    # ================= reports =================
+
+    def on_reports(self) -> None:                                         # NEW
+        """Open the Reports window (Admin only)."""
+        if not is_admin():
+            return
+        ReportDialog(self.reports, self).exec()
+
+    # ================= logout =================
+
+    def on_logout(self) -> None:
+        """Close this window and go back to the login screen."""
+        self.logged_out = True
+        self.close()
