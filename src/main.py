@@ -3,6 +3,7 @@
 import logging
 import sys
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
 from src.db.db_manager import DatabaseManager
@@ -10,6 +11,7 @@ from src.services.app_logger import setup_logging
 from src.services.app_paths import ensure_folders, get_db_path
 from src.services.image_service import ImageService
 from src.services.item_service import ItemService
+from src.services.loan_service import LoanService
 from src.ui.main_window import MainWindow
 
 
@@ -23,11 +25,13 @@ def main() -> int:
     db = DatabaseManager(get_db_path(data_dir))
     db.initialize()
     images = ImageService(data_dir)
-    service = ItemService(db, images)
+    items = ItemService(db, images)
+    loans = LoanService(db, items)
 
     app = QApplication(sys.argv)
-    window = MainWindow(service)
+    window = MainWindow(items, loans)
     window.show()
+    QTimer.singleShot(300, window.show_overdue_on_launch)    # F8: check on launch
     exit_code = app.exec()
 
     db.close()
