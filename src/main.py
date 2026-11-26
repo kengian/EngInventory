@@ -3,17 +3,19 @@
 import logging
 import sys
 
-from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtCore import QLockFile, QTimer
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from src.db.db_manager import DatabaseManager
 from src.services.app_logger import setup_logging
 from src.services.app_paths import ensure_folders, get_db_path
 from src.services.auth_service import AuthService
+from src.services.backup_service import BackupService
 from src.services.image_service import ImageService
 from src.services.item_service import ItemService
 from src.services.loan_service import LoanService
-from src.services.session import set_current_user
+from src.services.session import is_admin, set_current_user
+from src.ui.admin_menu import install_admin_menu
 from src.ui.login_dialog import LoginDialog
 from src.ui.main_window import MainWindow
 
@@ -23,8 +25,19 @@ def main() -> int:
     data_dir = ensure_folders()                 # %LOCALAPPDATA%\EngInventory
     setup_logging(data_dir)
     logger = logging.getLogger("enginventory")
-    logger.info("APP_START")
 
+    app = QApplication(sys.argv)
+
+    # Single instance: only one copy of the app may run at a time (PDF 4.2)
+    lock = QLockFile(str(data_dir / "app.lock"))
+    if not lock.tryLock(100):
+        logger.info("SECOND_INSTANCE_BLOCKED")
+        QMessageBox.warning(None, "EngInventory",
+                            "EngInventory is already running.\n\n"
+                            "Only one copy can run at a time.")
+        return 1
+
+    logger.info("APP_START")
     db = DatabaseManager(get_db_path(data_dir))
     db.initialize()
     auth = AuthService(db)
@@ -32,8 +45,7 @@ def main() -> int:
     images = ImageService(data_dir)
     items = ItemService(db, images)
     loans = LoanService(db, items)
-
-    app = QApplication(sys.argv)
+    backups = BackupService(db, data_dir)
     exit_code = 0
 
     while True:                                 # login -> use the app -> log out -> repeat
@@ -43,6 +55,8 @@ def main() -> int:
 
         set_current_user(login.user)
         window = MainWindow(items, loans)
+        if is_admin():
+            install_admin_menu(window, backups)
         window.show()
         QTimer.singleShot(300, window.show_overdue_on_launch)    # F8: check on launch
         exit_code = app.exec()
@@ -52,6 +66,7 @@ def main() -> int:
             break
 
     db.close()
+    lock.unlock()
     logger.info("APP_STOP")
     return exit_code
 
