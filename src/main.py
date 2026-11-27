@@ -11,9 +11,11 @@ from src.services.app_logger import setup_logging
 from src.services.app_paths import ensure_folders, get_db_path
 from src.services.auth_service import AuthService
 from src.services.backup_service import BackupService
+from src.services.db_check import database_problem
 from src.services.image_service import ImageService
 from src.services.item_service import ItemService
 from src.services.loan_service import LoanService
+from src.services.seed_data import seed_sample_items
 from src.services.session import is_admin, set_current_user
 from src.ui.admin_menu import install_admin_menu
 from src.ui.login_dialog import LoginDialog
@@ -37,7 +39,23 @@ def main() -> int:
                             "Only one copy can run at a time.")
         return 1
 
+    # Is there an old database from another version? Explain instead of crashing.
+    problem = database_problem(get_db_path(data_dir))
+    if problem is not None:
+        logger.info("INCOMPATIBLE_DATABASE %s", problem)
+        QMessageBox.critical(
+            None, "EngInventory",
+            "The data folder contains a database that this version of EngInventory "
+            "cannot use.\n\n" + problem + "\n\nFolder:\n" + str(data_dir)
+            + "\n\nTo fix this, close this message, rename that folder "
+            "(for example to EngInventory_old) and start EngInventory again.\n"
+            "Your old data is not touched.")
+        lock.unlock()
+        return 1
+
     logger.info("APP_START")
+    first_run = not get_db_path(data_dir).exists()      # no database yet = first run
+
     db = DatabaseManager(get_db_path(data_dir))
     db.initialize()
     auth = AuthService(db)
@@ -46,6 +64,11 @@ def main() -> int:
     items = ItemService(db, images)
     loans = LoanService(db, items)
     backups = BackupService(db, data_dir)
+
+    if first_run:                               # PDF 7.3: seed a small sample dataset
+        added = seed_sample_items(items)
+        logger.info("SAMPLE_DATA_ADDED count=%s", added)
+
     exit_code = 0
 
     while True:                                 # login -> use the app -> log out -> repeat

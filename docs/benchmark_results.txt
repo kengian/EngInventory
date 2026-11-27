@@ -1,0 +1,18 @@
+EngInventory benchmark   2026-11-26 18:35
+Items in the dataset: 5,000
+------------------------------------------------------------------
+START-UP (load every item into Hash Table + AVL Tree + Trie):
+   92.4 ms    target < 5000 ms    PASS
+
+PREFIX SEARCH (average of 200 searches):
+   linear scan, O(n):              0.708 ms
+   AVL range query, O(log n + m):  0.129 ms    (6x faster)    target < 100 ms    PASS
+   both methods found the same items: yes
+
+EXACT SERIAL NUMBER LOOKUP (average of 2000 lookups):
+   linear search, O(n):            135.20 us
+   binary search, O(log n):        1.53 us    (after a one-time Merge Sort of 10.2 ms)
+   hash table lookup, O(1):        4.11 us
+
+AUTOCOMPLETE (Trie, average of 200 searches):
+   0.464 ms

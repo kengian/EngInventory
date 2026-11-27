@@ -11,12 +11,21 @@
 
 import logging
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger("enginventory")
 
-SCHEMA_PATH = Path(__file__).parent / "schema.sql"
+def _schema_path() -> Path:
+    """Where schema.sql is: next to this file, or inside the PyInstaller bundle. O(1)"""
+    bundle_folder = getattr(sys, "_MEIPASS", None)
+    if bundle_folder:                                   # running as the built .exe
+        return Path(bundle_folder) / "src" / "db" / "schema.sql"
+    return Path(__file__).parent / "schema.sql"
+
+
+SCHEMA_PATH = _schema_path()
 
 
 class DatabaseManager:
