@@ -16,6 +16,7 @@ from src.services.image_service import ImageService
 from src.services.item_service import ItemService
 from src.services.loan_service import LoanService
 from src.services.seed_data import seed_sample_items
+from src.services.search_demo import install_search_demo_tools
 from src.services.session import is_admin, set_current_user
 from src.ui.admin_menu import install_admin_menu
 from src.ui.login_dialog import LoginDialog
@@ -62,6 +63,7 @@ def main() -> int:
     auth.ensure_default_admin()                 # first run: admin / Admin@123
     images = ImageService(data_dir)
     items = ItemService(db, images)
+    install_search_demo_tools(items)            # video demo only; off by default
     loans = LoanService(db, items)
     backups = BackupService(db, data_dir)
 

@@ -31,7 +31,7 @@ in the core logic). **n** = number of items or loans, **m** = number of results,
 | D6 | Min-Heap | `min_heap.py` | Overdue list, most overdue first | O(log n) | 9 |
 | D7 | Linked List | `linked_list.py` | Store of active loans | O(1) insert | 10 |
 | D8 | Merge Sort (stable, with key) | `merge_sort.py` | Report exports, category listing | O(n log n) | 11 |
-| D9 | Binary Search | `binary_search.py` | [PENDING: report date-range filter, see note 1 in the chat] | O(log n) | 12 |
+| D9 | Binary Search | `binary_search.py` | [PENDING]: Sorted-array lookup, demonstrated in the benchmark
 
 ## 3. D1: Hash Table
 
@@ -333,6 +333,50 @@ trend, not the exact factor on one machine.
 
 The prefix search improved by about 7 times at both sizes. A 3-letter prefix matches
 a fixed share of all items, so the number of results m grows with n, and the cost
-O(log n + m) of the AVL range query stays proportional to n. The tree saves the work of
-scanning the non-matching items, and it would be much faster for a selective prefix
-with few matches.
+O(log n + m) of## 12. Measured performance
+
+Measured with `python -m tests.benchmark_search` on 5,000 items and on 50,000 items
+(full output in `docs/benchmark_results_5000.txt` and `docs/benchmark_results_50000.txt`).
+Computer: [YOUR PC MODEL, CPU, RAM, Windows 11 Home].
+
+### 12.1 Results at 5,000 items (the size required by the project)
+
+| Test | Result | Target |
+|---|---|---|
+| Start-up (load everything into the structures) | 128.4 ms | under 5,000 ms |
+| Prefix search, linear scan O(n) | 0.670 ms | |
+| Prefix search, AVL range query | 0.127 ms (5 times faster) | under 100 ms |
+| Serial lookup, linear search O(n) | 174.85 us | |
+| Serial lookup, binary search O(log n) | 1.45 us | |
+| Serial lookup, hash table O(1) | 1.08 us | |
+| Autocomplete (Trie) | 0.436 ms | |
+
+### 12.2 Growth test: 5,000 versus 50,000 items
+
+| Test | 5,000 items | 50,000 items | Grew by |
+|---|---|---|---|
+| Start-up | 128.4 ms | 1873.6 ms | 15 times |
+| Prefix search, linear scan | 0.670 ms | 18.648 ms | 28 times |
+| Prefix search, AVL range query | 0.127 ms | 2.513 ms | 20 times |
+| Serial lookup, linear search | 174.85 us | 5871.78 us | 34 times |
+| Serial lookup, binary search | 1.45 us | 2.19 us | 1.5 times |
+| Serial lookup, hash table | 1.08 us | 1.35 us | 1.3 times |
+| Autocomplete (Trie) | 0.436 ms | 5.287 ms | 12 times |
+
+When the data grew ten times, linear search became 34 times slower, while binary search
+became only 1.5 times slower and the hash table lookup stayed almost constant. This
+matches O(n), O(log n) and O(1). Linear search grew by more than ten times because the
+larger data no longer fits in the processor cache; Big-O describes the trend, not the
+exact factor on one machine. Start-up grew 15 times because loading n items costs
+O(n log n) (each AVL insert is O(log n)).
+
+The prefix search was 5 to 7 times faster than a linear scan at both sizes. A 3-letter
+prefix matches a fixed share of all items, so the number of results m grows with n and
+the cost O(log n + m) of the AVL range query stays proportional to n. The tree saves the
+work of scanning the non-matching items, and it would be much faster for a selective
+prefix with few matches.
+
+At 5,000 items binary search was slightly slower than the hash table only after we
+measured the Hash Table directly. With the service wrapper (`get_item_by_serial`, about
+four hash operations) the hash lookup measured 4.11 us, because our hash function is
+written in Python and loops over every character of the key.
