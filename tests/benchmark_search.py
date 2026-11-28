@@ -134,7 +134,7 @@ def run_benchmark(count: int) -> None:
 
         start = time.perf_counter()
         for target in targets:
-            service.get_item_by_serial(target)
+                        service.by_serial.get(target)
         hash_us = (time.perf_counter() - start) * 1e6 / LOOKUP_COUNT
 
         # ----- 4. autocomplete with the Trie -----
