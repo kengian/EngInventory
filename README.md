@@ -1,9 +1,9 @@
 # EngInventory
 
 **School of Engineering Equipment & Tools Dispensing Inventory System**
-A standalone, offline Windows desktop application, built for [COURSE NAME], [SECTION].
+A standalone, offline Windows desktop application, built for Data Structures and Algorithms, TCPE 2 - 1.
 
-Group [NN]: [Member 1], [Member 2], [Member 3], [Member 4]
+Group [NN]: Motol, Mercado, Advincula
 
 ## What it does
 
