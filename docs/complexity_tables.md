@@ -31,7 +31,7 @@ in the core logic). **n** = number of items or loans, **m** = number of results,
 | D6 | Min-Heap | `min_heap.py` | Overdue list, most overdue first | O(log n) | 9 |
 | D7 | Linked List | `linked_list.py` | Store of active loans | O(1) insert | 10 |
 | D8 | Merge Sort (stable, with key) | `merge_sort.py` | Report exports, category listing | O(n log n) | 11 |
-| D9 | Binary Search | `binary_search.py` | [PENDING]: Sorted-array lookup, demonstrated in the benchmark
+| D9 | Binary Search | `binary_search.py` | What it serves: fast lookup of a position inside a sorted array. It is implemented as a general function with an optional key, and used in the performance benchmark (tests/benchmark_search.py) to show O(log n) lookup in a sorted array of serial numbers. The application's exact lookups go through the Hash Table, which is faster still.: Sorted-array lookup, demonstrated in the benchmark
 
 ## 3. D1: Hash Table
 
@@ -275,7 +275,7 @@ never depends on the input order.
 
 ## 11. D9: Binary Search
 
-**What it serves:** [PENDING: finding positions inside a sorted section, see note 1 in the chat].
+**What it serves:** What it serves: fast lookup of a position inside a sorted array. It is implemented as a general function with an optional key, and used in the performance benchmark (tests/benchmark_search.py) to show O(log n) lookup in a sorted array of serial numbers. The application's exact lookups go through the Hash Table, which is faster still.
 Also used in the benchmark to compare against linear and hash lookups.
 
 **How it works:** keep a low and a high end of the part still possible. Look at the middle:
@@ -301,7 +301,7 @@ off only when many searches follow.
 ## 12. Measured performance
 
 Measured with `python -m tests.benchmark_search` on [NUMBER] items (full output in
-`docs/benchmark_results.txt`). Computer: [YOUR PC MODEL, CPU, RAM].
+`docs/benchmark_results.txt`). Computer: System Model - ASUS TUF Gaming A15 FA506NCR_FA506NCR, Processor - AMD Ryzen 7 7435HS, 3100 Mhz, 8 Core(s), 16 Logical Processor(s),8 GB RAM, Windows 11 Home..
 
 | Test | Result | Target |
 |---|---|---|
@@ -322,7 +322,7 @@ Measured with `python -m tests.benchmark_search` on [NUMBER] items (full output 
 | Prefix search, AVL range query | 0.129 ms | 2.513 ms | 19 times |
 | Serial lookup, linear search | 135.20 us | 5871.78 us | 43 times |
 | Serial lookup, binary search | 1.53 us | 2.19 us | 1.4 times |
-| Serial lookup, hash table | [x] us | 1.35 us | [x] times |
+| Serial lookup, hash table | 1.3 us | 1.35 us | 1.2 times |
 | Autocomplete (Trie) | 0.464 ms | 5.287 ms | 11 times |
 
 When the data grew ten times, linear search became 43 times slower, while binary
@@ -337,7 +337,9 @@ O(log n + m) of## 12. Measured performance
 
 Measured with `python -m tests.benchmark_search` on 5,000 items and on 50,000 items
 (full output in `docs/benchmark_results_5000.txt` and `docs/benchmark_results_50000.txt`).
-Computer: [YOUR PC MODEL, CPU, RAM, Windows 11 Home].
+Computer: System Mode - ASUS TUF Gaming A15
+FA506NCR_FA506NCR, Processor - AMD Ryzen 7 7435HS, 3100 Mhz, 8 Core(s), 16 Logical
+Processor(s),8 GB RAM, Windows 11 Home..
 
 ### 12.1 Results at 5,000 items (the size required by the project)
 
